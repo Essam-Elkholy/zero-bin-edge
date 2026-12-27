@@ -1,0 +1,17 @@
+{
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130",
+  "numpy": "2.4.6",
+  "opencv": "4.14.0",
+  "medmnist": "3.0.2",
+  "device": "Tesla T4",
+  "seeds": [
+    42,
+    123,
+    456
+  ],
+  "epochs": 15,
+  "batch_size": 64,
+  "lr": 0.001
+}

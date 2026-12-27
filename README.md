@@ -78,7 +78,7 @@ Dark and noisy inputs (half brightness + 5% salt and pepper). Columns: clean inp
 
 ## Classification results
 
-We trained CNNs on MedMNIST (64x64) to see if edge images are still useful. These are ResNet-18 accuracies on dark, noisy test images (half brightness + 5% salt and pepper), with 3 seeds. All three columns come from the same run ([notebook 04](ML/04_median_raw_control.ipynb)).
+We trained CNNs on MedMNIST (64x64) to see if edge images are still useful. These are ResNet-18 accuracies on dark, noisy test images (half brightness + 5% salt and pepper), with 3 seeds. All three columns come from the same run ([notebook 04](ML/04_median_raw_control.ipynb), [result files](Results/ML/median_control/)).
 
 | Dataset | Normalized image | Median + normalized image | Our edges (V3) | V3 stream vs median image |
 |---|---|---|---|---|

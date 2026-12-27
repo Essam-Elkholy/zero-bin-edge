@@ -100,7 +100,7 @@ class Launcher:
     def make_tab(self, name):
         page = ttk.Frame(self.tabs, padding=10)
         page.columnconfigure(1, weight=1)
-        self.tabs.add(page, text="Legacy UART simulation (160 x 120)" if name == "Run Simulation" else name)
+        self.tabs.add(page, text="UART simulation (160 x 120)" if name == "Run Simulation" else name)
         values = {}
         row = 0
         def field(key, label, default, choices=None, picker=None):
@@ -225,7 +225,7 @@ class Launcher:
                 status = "The run did not produce a result file. See Output."
                 result = None
             else:
-                status = "Legacy UART simulation passed." if simulation else last
+                status = "UART simulation passed." if simulation else last
             self.events.put(("done", (status, result)))
         threading.Thread(target=read, daemon=True).start()
 
