@@ -7,7 +7,7 @@ set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
 
 set_global_assignment -name VERILOG_FILE ../../USB_Blaster_Quality/rtl/line_buffer_3x3.v
 set_global_assignment -name VERILOG_FILE ../../USB_Blaster_Quality/rtl/thin_sobel.v
-set_global_assignment -name VERILOG_FILE ../../02_fpga_rtl/otsu_dynamic_threshold.v
+set_global_assignment -name VERILOG_FILE ../../USB_Blaster_Quality/rtl/otsu_dynamic_threshold.v
 set_global_assignment -name SDC_FILE bulk_video.sdc
 
 set_location_assignment PIN_AH15 -to clk_50m

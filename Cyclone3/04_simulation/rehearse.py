@@ -1,7 +1,6 @@
-"""Run the uploaded project's UART-level ModelSim tests and show the second frame."""
+"""Run the FPGA design in ModelSim at the UART pins and show the second frame."""
 import argparse
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,9 +31,9 @@ if not default_photo.is_file():
 photo = (args.image or default_photo).resolve()
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(host))
+sys.path.insert(0, str(sim))
 from frame_input import prepare_frame
-from hw_model import clamp_for_link
-from prepare_image_gray import write_sim_vectors
+from make_vectors import write
 
 
 def simulate(params, vectors, dump=None):
@@ -55,28 +54,26 @@ if img is None:
     with tempfile.TemporaryDirectory(prefix="simulation_", dir=scratch_root) as work:
         simulate_video(photo, args.frames, args.fps, project, Path(work), out / "simulation-preview.mp4")
     sys.exit(0)
-gray = prepare_frame(img, 160, 120)
+gray = np.minimum(prepare_frame(img, 160, 120), 254)
 import os
 with tempfile.TemporaryDirectory(prefix="simulation_", dir=scratch_root) as temp:
     original = Path.cwd()
     scratch = Path(temp)
     try:
-        (scratch / "host").mkdir()
-        os.chdir(scratch / "host")
-        write_sim_vectors(gray, "photo", 2)
         os.chdir(scratch)
-        shutil.copytree(sim / "vectors/noise_115k", "noise")
+        write("photo", [gray, gray])
+        write("noise", list(np.random.default_rng(4).integers(0, 255, (3, 8, 12))))
         subprocess.run(["vlib", "work"], check=True)
         rtl = sorted((project / "02_fpga_rtl").glob("*.v"))
         subprocess.run(["vlog", *rtl, sim / "tb_top_uart.v"], check=True)
         simulate(["-GW=12", "-GH=8", "-GNF=3", "-GBAUD=115200"], "noise")
-        simulate(["-GW=160", "-GH=120", "-GNF=2", "-GBAUD=5000000"], "04_simulation/vectors/photo", "returned.hex")
+        simulate(["-GW=160", "-GH=120", "-GNF=2", "-GBAUD=5000000"], "photo", "returned.hex")
         values = [int(s, 16) for s in Path("returned.hex").read_text().split()]
         edges = np.array(values, dtype=np.uint8).reshape(2, 120, 160)[1]
-        simulate(["-GW=160", "-GH=120", "-GNF=2", "-GBAUD=5000000", "-GMODE=0"], "04_simulation/vectors/photo", "magnitude.hex")
+        simulate(["-GW=160", "-GH=120", "-GNF=2", "-GBAUD=5000000", "-GMODE=0"], "photo", "magnitude.hex")
         magnitudes = [int(s, 16) for s in Path("magnitude.hex").read_text().split()]
         magnitude = np.array(magnitudes, dtype=np.uint8).reshape(2, 120, 160)[1]
-        preview = cv2.resize(np.hstack((clamp_for_link(gray), magnitude, edges)), (1440, 360), interpolation=cv2.INTER_NEAREST)
+        preview = cv2.resize(np.hstack((gray, magnitude, edges)), (1440, 360), interpolation=cv2.INTER_NEAREST)
         if not cv2.imwrite(str(out / "simulation-preview.png"), preview):
             raise SystemExit("Could not save simulation-preview.png")
         print("Saved", out / "simulation-preview.png")

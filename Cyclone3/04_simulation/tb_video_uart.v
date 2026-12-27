@@ -49,7 +49,7 @@ module tb_video_uart;
             end
             waited=0;
             while(received<PIXELS && waited<2000) begin #(10*BIT_NS); waited=waited+1; end
-            #(40*BIT_NS);
+            #460000;   // threshold sweep before the next frame, at most 0.45 ms
             if(received!=PIXELS || dut.err_flags!==3'b000) begin $display("UART frame failed"); $finish; end
             $display("Frame %0d/%0d captured",frame+1,target);
         end

@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as tmp:
     work=Path(tmp)
     def run(cmd): return subprocess.run(cmd,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,check=True).stdout
     run(["vlib","work"])
-    run(["vlog",*sorted((root/"rtl").glob("*.v")),root.parent/"02_fpga_rtl/sync_fifo.v",root.parent/"02_fpga_rtl/otsu_dynamic_threshold.v",root/"tests/quality_tb.v"])
+    run(["vlog",*sorted((root/"rtl").glob("*.v")),root/"tests/quality_tb.v"])
     for case,g,mode in [("logo",frame(logo),"edges"),("photo",frame(photo),"edges"),
                         ("random",np.random.default_rng(31).integers(0,255,(240,320),dtype=np.uint8),"mag"),
                         ("flat",np.full((240,320),254,np.uint8),"edges")]:

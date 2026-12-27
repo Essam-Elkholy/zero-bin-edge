@@ -9,9 +9,9 @@
 Sobel + Otsu edge detection that ignores the zero bin.<br>
 Our Seminar and PBL project at E-JUST (2026).
 
-| **50 MHz** | **67.05 MHz** | **3,337** | **32.42 ms** | **99.98%** | **0 / 19,200** |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| FPGA clock | Fmax | logic elements | ESP32 time per frame | RTL vs Python (inside) | ESP32 pixel mismatches |
+| **50 MHz** | **69.30 MHz** | **3,606** | **≤ 0.822 ms** | **32.42 ms** | **99.98%** | **0 / 19,200** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| FPGA clock | Fmax | logic elements | FPGA core time per frame (cycle count) | ESP32 time per frame | RTL vs Python (inside) | ESP32 pixel mismatches |
 
 </div>
 
@@ -78,39 +78,42 @@ Dark and noisy inputs (half brightness + 5% salt and pepper). Columns: clean inp
 
 ## Classification results
 
-We trained CNNs on MedMNIST (64x64) to see if edge images are still useful. These are ResNet-18 accuracies on dark, noisy test images (half brightness + 5% salt and pepper), with 3 seeds.
+We trained CNNs on MedMNIST (64x64) to see if edge images are still useful. These are ResNet-18 accuracies on dark, noisy test images (half brightness + 5% salt and pepper), with 3 seeds. All three columns come from the same run ([notebook 04](ML/04_median_raw_control.ipynb)).
 
-| Dataset | Raw image | Our edges |
-|---|---|---|
-| PneumoniaMNIST | 62.8% | 82.7% |
-| BloodMNIST | 41.2% | 64.2% |
-| PathMNIST | 30.5% | 36.6% |
+| Dataset | Normalized image | Median + normalized image | Our edges (V3) | V3 stream vs median image |
+|---|---|---|---|---|
+| PneumoniaMNIST | 63.1% | 85.6% | 83.0% | 14x smaller |
+| BloodMNIST | 38.1% | 90.5% | 61.7% | 46x smaller |
+| PathMNIST | 27.7% | 72.0% | 36.6% | 34x smaller |
 
-Edges are not always better. On clean images, and with Gaussian noise and blur, raw images did better. Skin images also need color, which edges lose. This is a research project and not a medical tool.
+The edges are made for links with little bandwidth. On chest X-rays they keep almost all of the accuracy at a much smaller size. On images that need color or texture, the median-filtered image is much better. This is a research project and not a medical tool.
 
 Removing the zeros also made the compressed edge maps about 19% to 34% smaller.
 
 ## FPGA (Cyclone III)
 
-We have three FPGA versions:
+The design described in the paper is in [`Cyclone3/`](Cyclone3/README.md): Verilog in `02_fpga_rtl/`, the Quartus project in `03_quartus_project/`, and the tests in `04_simulation/`. Two separate demos run over the USB-Blaster cable:
 
 | Version | Connection | Threshold comes from |
 |---|---|---|
-| Streaming design (`02_fpga_rtl/`) | UART | the previous frame, so no external frame buffer |
+| **Main design** (`02_fpga_rtl/`) | UART | the previous frame, so no external frame buffer |
 | Live video (`FPGA_Bulk_Video/`) | USB-Blaster | the current frame |
 | Single image (`USB_Blaster_Quality/`) | USB-Blaster | see the code in its `rtl/` folder |
 
 ![Processing stages in ModelSim](Results/Cyclone3/ModelSim-processing-stages.png)
 
-Streaming design, built with Quartus II 13.1:
+Post-fit results of the main design, with its UART wrapper (Quartus II 13.1, EP3C120F780C7):
 
 | Resource | Used |
 |---|---|
-| Logic elements | 3,337 (3%) |
-| Memory bits | 30,312 (<1%) |
-| M9K blocks | 8 (2%) |
+| Logic elements | 3,606 (3%) |
+| Registers | 2,026 (2%) |
+| Memory bits | 30,320 (<1%) |
+| M9K blocks | 7 (2%) |
 | 9-bit multipliers | 23 (4%) |
-| Maximum clock | 67.05 MHz (we run at 50 MHz) |
+| Maximum clock (slow, 85 °C) | 69.30 MHz (we run at 50 MHz) |
+
+To compile it yourself, run `Cyclone3/03_quartus_project/RUN_QUARTUS.cmd`. The Quartus summaries are in `Cyclone3/03_quartus_project/reports/`.
 
 We compared it with Python after shifting the output by 3 pixels. It matched 99.24% of the full image and 99.98% of the inside. With the same threshold, the inside had no differences.
 
@@ -166,6 +169,8 @@ If you want a separate Python environment, run `python -m venv .venv`, then inst
 
 **ESP32-CAM**
 
+The measurements above use the firmware image `ESP/Live_Colab/LiveOtsuCam-flash-at-0x0.bin` (flash it at 0x0). The Arduino sketch in `ESP/LiveOtsuCam/` is an earlier version without median filter and thinning.
+
 1. Open `ESP/LiveOtsuCam/LiveOtsuCam.ino` in Arduino IDE (with the ESP32 board package).
 2. Check that the pins in `camera_board.h` match your board, then upload.
 3. Connect your laptop to the Wi-Fi `Otsu-Cam` (password `Camera160`).
@@ -180,7 +185,7 @@ You need the EP3C120F780C7 board, USB-Blaster and Quartus II 13.1 (`quartus_stp`
 
 **No board?**
 
-You can still run the simulation. You need ModelSim (`vlib`, `vlog`, `vsim` on PATH). See the [simulation notes](Cyclone3/04_simulation/README.md).
+You can still run the simulation. You need ModelSim (`vlib`, `vlog`, `vsim` on PATH). See the [design notes](Cyclone3/README.md).
 
 **Tests (optional)**
 
@@ -205,7 +210,7 @@ python run_tests.py --quick
 | `App/` | The demo window and run scripts |
 | `Cyclone3/` | Verilog, Quartus projects, Python model and tests |
 | `ESP/` | ESP32-CAM code |
-| `ML/` | Machine learning part (code coming soon) |
+| `ML/` | Training, ablation, and robustness experiments (Colab, T4 GPU) |
 | `Results/` | Images, videos and measurements |
 
 ## Team

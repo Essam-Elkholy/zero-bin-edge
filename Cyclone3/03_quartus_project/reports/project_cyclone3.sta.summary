@@ -3,19 +3,19 @@ TimeQuest Timing Analyzer Summary
 ------------------------------------------------------------
 
 Type  : Slow 1200mV 85C Model Setup 'clk_50m'
-Slack : 4.740
+Slack : 5.570
 TNS   : 0.000
 
 Type  : Slow 1200mV 85C Model Hold 'clk_50m'
-Slack : 0.352
+Slack : 0.304
 TNS   : 0.000
 
 Type  : Slow 1200mV 85C Model Recovery 'clk_50m'
-Slack : 14.664
+Slack : 16.078
 TNS   : 0.000
 
 Type  : Slow 1200mV 85C Model Removal 'clk_50m'
-Slack : 4.245
+Slack : 1.608
 TNS   : 0.000
 
 Type  : Slow 1200mV 85C Model Minimum Pulse Width 'clk_50m'
@@ -23,43 +23,43 @@ Slack : 9.547
 TNS   : 0.000
 
 Type  : Slow 1200mV 0C Model Setup 'clk_50m'
-Slack : 6.101
+Slack : 6.988
 TNS   : 0.000
 
 Type  : Slow 1200mV 0C Model Hold 'clk_50m'
-Slack : 0.352
+Slack : 0.311
 TNS   : 0.000
 
 Type  : Slow 1200mV 0C Model Recovery 'clk_50m'
-Slack : 15.131
+Slack : 16.478
 TNS   : 0.000
 
 Type  : Slow 1200mV 0C Model Removal 'clk_50m'
-Slack : 3.791
+Slack : 1.447
 TNS   : 0.000
 
 Type  : Slow 1200mV 0C Model Minimum Pulse Width 'clk_50m'
-Slack : 9.583
+Slack : 9.584
 TNS   : 0.000
 
 Type  : Fast 1200mV 0C Model Setup 'clk_50m'
-Slack : 12.785
+Slack : 12.618
 TNS   : 0.000
 
 Type  : Fast 1200mV 0C Model Hold 'clk_50m'
-Slack : 0.141
+Slack : 0.115
 TNS   : 0.000
 
 Type  : Fast 1200mV 0C Model Recovery 'clk_50m'
-Slack : 17.115
+Slack : 17.931
 TNS   : 0.000
 
 Type  : Fast 1200mV 0C Model Removal 'clk_50m'
-Slack : 2.173
+Slack : 0.773
 TNS   : 0.000
 
 Type  : Fast 1200mV 0C Model Minimum Pulse Width 'clk_50m'
-Slack : 9.735
+Slack : 9.734
 TNS   : 0.000
 
 ------------------------------------------------------------

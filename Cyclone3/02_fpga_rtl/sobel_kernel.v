@@ -1,92 +1,57 @@
-// File: sobel_kernel.v
-// Target: Altera Cyclone III
-// Description: 4-Stage Pipelined Sobel Edge Detector (|Gx| + |Gy|) >> 1 with Dynamic Otsu Comparator
-
+// sobel_kernel.v
+// L1 Sobel magnitude and direction, 3 clocks, no multipliers and no divider.
+//   Gx = right - left, Gy = top - bottom,  G = min(255, (|Gx| + |Gy|) >> 1)
+//   dir: 0 = H (12|Gy| <= 5|Gx|), 1 = V (12|Gx| <= 5|Gy|), 2 = D45 (GxGy >= 0), 3 = D135
 module sobel_kernel (
     input  wire       clk,
     input  wire       rst_n,
-    input  wire       win_valid,
-    input  wire       is_border,
-    input  wire [7:0] p11, p12, p13,
-    input  wire [7:0] p21, p22, p23,
-    input  wire [7:0] p31, p32, p33,
-    input  wire [7:0] otsu_threshold,
+    input  wire       in_valid, in_border,
+    input  wire [9:0] in_x, in_y,
+    input  wire [7:0] p11, p12, p13, p21, p23, p31, p32, p33,
     output reg        out_valid,
-    output reg  [7:0] grad_mag,
-    output reg        edge_detected
+    output reg  [9:0] out_x, out_y,
+    output reg  [7:0] out_mag,
+    output reg  [1:0] out_dir
 );
+    reg [10:0] gx_pos, gx_neg, gy_pos, gy_neg, ax, ay;
+    reg        gx_lt0, gy_lt0;
 
-    reg [10:0] gx_pos, gx_neg;
-    reg [10:0] gy_pos, gy_neg;
-    reg        v_s1, bd_s1;
+    wire [11:0] sum  = {1'b0, ax} + {1'b0, ay};
+    wire [14:0] ax5  = {2'b00, ax, 2'b00} + {4'b0000, ax};          // 4a + a
+    wire [14:0] ay5  = {2'b00, ay, 2'b00} + {4'b0000, ay};
+    wire [14:0] ax12 = {1'b0, ax, 3'b000} + {2'b00, ax, 2'b00};     // 8a + 4a
+    wire [14:0] ay12 = {1'b0, ay, 3'b000} + {2'b00, ay, 2'b00};
 
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            gx_pos <= 11'd0; gx_neg <= 11'd0;
-            gy_pos <= 11'd0; gy_neg <= 11'd0;
-            v_s1   <= 1'b0;
-            bd_s1  <= 1'b1;
-        end else begin
-            gx_pos <= {3'd0, p13} + {2'd0, p23, 1'b0} + {3'd0, p33};
-            gx_neg <= {3'd0, p11} + {2'd0, p21, 1'b0} + {3'd0, p31};
-            gy_pos <= {3'd0, p31} + {2'd0, p32, 1'b0} + {3'd0, p33};
-            gy_neg <= {3'd0, p11} + {2'd0, p12, 1'b0} + {3'd0, p13};
-            v_s1   <= win_valid;
-            bd_s1  <= is_border;
-        end
-    end
+    reg       v1, v2, b1, b2;
+    reg [9:0] x1, x2, y1, y2;
 
-    reg [10:0] abs_gx, abs_gy;
-    reg        v_s2, bd_s2;
-
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            abs_gx <= 11'd0; abs_gy <= 11'd0;
-            v_s2   <= 1'b0;
-            bd_s2  <= 1'b1;
-        end else begin
-            abs_gx <= (gx_pos >= gx_neg) ? (gx_pos - gx_neg) : (gx_neg - gx_pos);
-            abs_gy <= (gy_pos >= gy_neg) ? (gy_pos - gy_neg) : (gy_neg - gy_pos);
-            v_s2   <= v_s1;
-            bd_s2  <= bd_s1;
-        end
-    end
-
-    wire [11:0] mag_sum    = {1'b0, abs_gx} + {1'b0, abs_gy};
-    wire [10:0] mag_scaled = mag_sum[11:1];
-
-    reg [7:0] mag_s3;
-    reg       v_s3;
-
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            mag_s3 <= 8'd0;
-            v_s3   <= 1'b0;
-        end else begin
-            if (bd_s2)
-                mag_s3 <= 8'd0;
-            else if (mag_scaled > 11'd255)
-                mag_s3 <= 8'd255;
-            else
-                mag_s3 <= mag_scaled[7:0];
-
-            v_s3  <= v_s2;
-        end
+    always @(posedge clk) begin
+        // stage 1: partial sums
+        gx_pos <= {3'd0, p13} + {2'd0, p23, 1'b0} + {3'd0, p33};
+        gx_neg <= {3'd0, p11} + {2'd0, p21, 1'b0} + {3'd0, p31};
+        gy_pos <= {3'd0, p11} + {2'd0, p12, 1'b0} + {3'd0, p13};
+        gy_neg <= {3'd0, p31} + {2'd0, p32, 1'b0} + {3'd0, p33};
+        // stage 2: absolute values and signs
+        gx_lt0 <= gx_pos < gx_neg;
+        gy_lt0 <= gy_pos < gy_neg;
+        ax     <= (gx_pos < gx_neg) ? gx_neg - gx_pos : gx_pos - gx_neg;
+        ay     <= (gy_pos < gy_neg) ? gy_neg - gy_pos : gy_pos - gy_neg;
+        // stage 3: clipped magnitude and direction (a zero component is always caught by H or V)
+        out_mag <= b2 ? 8'd0 : (sum[11:9] != 3'd0) ? 8'd255 : sum[8:1];
+        out_dir <= (ay12 <= ax5) ? 2'd0 : (ax12 <= ay5) ? 2'd1 : (gx_lt0 == gy_lt0) ? 2'd2 : 2'd3;
     end
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            out_valid     <= 1'b0;
-            grad_mag      <= 8'd0;
-            edge_detected <= 1'b0;
+            v1 <= 1'b0; v2 <= 1'b0; out_valid <= 1'b0;
+            b1 <= 1'b1; b2 <= 1'b1;
+            x1 <= 10'd0; x2 <= 10'd0; out_x <= 10'd0;
+            y1 <= 10'd0; y2 <= 10'd0; out_y <= 10'd0;
         end else begin
-            out_valid     <= v_s3;
-            grad_mag      <= mag_s3;
-            // Otsu class 0 = bins 0..T, class 1 = bins T+1..255  ->  edge iff mag > T.
-            // (The original '>= T && T != 0' labelled class-0 bin T as edge and suppressed ALL
-            //  edges whenever Otsu legitimately returned T = 0, e.g. flat background + strong edges.)
-            edge_detected <= (mag_s3 > otsu_threshold);
+            v1 <= in_valid;  v2 <= v1; out_valid <= v2;
+            b1 <= in_border; b2 <= b1;
+            x1 <= in_x;      x2 <= x1; out_x <= x2;
+            y1 <= in_y;      y2 <= y1; out_y <= y2;
         end
     end
-
 endmodule
