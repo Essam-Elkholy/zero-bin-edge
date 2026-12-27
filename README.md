@@ -121,12 +121,6 @@ We compared it with Python after shifting the output by 3 pixels. It matched 99.
 
 Orange dots are on the border. Cyan dots are inside, and come from a threshold difference of 1.
 
-### UART simulation preview
-
-![UART simulation preview](Results/simulation-preview.png)
-
-[Watch the simulation video](Results/simulation-preview.mp4)
-
 ## ESP32-CAM
 
 The camera does all the processing and shows the result in the browser.
